@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');const e=require('./engine.js');
+assert.equal(e.query(e.demo,'Illustrative Co.',2023,'revenue','value').value,1350);
+assert.equal(e.query(e.demo,'Illustrative Co.',2022,'revenue','growth').value,20);
+assert.equal(e.query(e.demo,'Illustrative Co.',2023,'revenue','average').value,16.25);
+assert.equal(e.query(e.demo,'Illustrative Co.',2021,'revenue','growth').value,null);
+assert.deepEqual(e.interpret('Average net income growth'),{metric:'income',kind:'average'});
+assert.equal(e.interpret('Predict next year'),null);
+const h='Company,Year,Total Revenue,Net Income,Total Assets,Total Liabilities,Cash Flow from Operating Activities\n';
+assert.equal(e.loadAnnual(h+'Apple,2023,"1,000",20,50,30,5')[0].revenue,1000);
+assert.throws(()=>e.loadAnnual(h+'Apple,2023,1,2,3,4,5\nApple,2023,2,3,4,5,6'),/Duplicate/);
+assert.throws(()=>e.loadAnnual('Company,Year\nApple,2023'),/Missing column/);
+assert.equal(e.query([{company:'A',year:2022,revenue:0},{company:'A',year:2023,revenue:20}],'A',2023,'revenue','growth').value,null);
+console.log('10 financial engine tests passed');

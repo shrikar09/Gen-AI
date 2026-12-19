@@ -1,0 +1,17 @@
+'use strict';
+const metrics = [
+ ['revenue','Revenue','Total Revenue'],['income','Net income','Net Income'],['assets','Total assets','Total Assets'],['liabilities','Total liabilities','Total Liabilities'],['cash','Operating cash flow','Cash Flow from Operating Activities']
+];
+function csv(text){
+ const rows=[]; let row=[], field='', q=false;
+ for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'&&text[i+1]==='"'){field+='"';i++;}else if(c==='"')q=false;else field+=c;}else if(c==='"')q=true;else if(c===','){row.push(field);field='';}else if(c==='\n'){row.push(field.replace(/\r$/,'')); rows.push(row);row=[];field='';}else field+=c;}
+ if(q)throw Error('Unclosed quoted CSV field');if(row.length||field){row.push(field.replace(/\r$/,''));rows.push(row);}
+ const headers=rows.shift()?.map(x=>x.trim().replace(/^\uFEFF/,''));if(!headers?.length)throw Error('Empty CSV');
+ return rows.filter(r=>r.some(x=>x.trim())).map((r,i)=>{if(r.length!==headers.length)throw Error('CSV column mismatch at row '+(i+2));return Object.fromEntries(headers.map((h,j)=>[h,r[j].trim()]));});
+}
+function numeric(v){if(v==null||v==='')return null;const t=String(v).trim().replace(/[$,]/g,'').replace(/^\((.*)\)$/,'-$1');return /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)&&Number.isFinite(Number(t))?Number(t):null;}
+function loadAnnual(text){const seen=new Set();const r=csv(text).map((x,i)=>{const company=x.Company?.trim(),year=Number(x.Year);if(!company||!Number.isInteger(year)||year<1900||year>2100)throw Error('Invalid Company / Year at row '+(i+2));const key=company.toLowerCase()+'|'+year;if(seen.has(key))throw Error('Duplicate company/year '+key);seen.add(key);let out={company,year};for(const [k,,h] of metrics){if(!(h in x))throw Error('Missing column: '+h);out[k]=numeric(x[h]);}return out;});if(!r.length)throw Error('No records found');return r;}
+function query(rows,company,year,metric,kind){const cur=rows.find(r=>r.company===company&&r.year===year);if(!cur)return {value:null,reason:'Company and fiscal year not found.'};if(kind==='value')return {value:cur[metric],reason:'Reported annual value'};const growth=(a,b)=>a!=null&&b!=null&&b!==0?(a-b)/Math.abs(b)*100:null;if(kind==='growth'){const prev=rows.find(r=>r.company===company&&r.year===year-1);return {value:growth(cur[metric],prev?.[metric]),reason:'Year-over-year change / absolute prior-year value'};}const changes=[];for(let y=2022;y<=2023;y++){const a=rows.find(r=>r.company===company&&r.year===y),b=rows.find(r=>r.company===company&&r.year===y-1);const v=growth(a?.[metric],b?.[metric]);if(v!==null)changes.push(v);}return {value:changes.length===2?changes.reduce((a,b)=>a+b,0)/2:null,reason:'Mean of 2022 and 2023 year-over-year changes; both required'};}
+function interpret(question){const s=question.toLowerCase();const m= /net income|profit/.test(s)?'income':/liabilit/.test(s)?'liabilities':/assets?/.test(s)?'assets':/cash flow|operating cash/.test(s)?'cash':/revenue|sales/.test(s)?'revenue':null;return m?{metric:m,kind:/average|avg|mean/.test(s)?'average':/growth|change|yoy|year.over.year/.test(s)?'growth':'value'}:null;}
+const demo=[{company:'Illustrative Co.',year:2021,revenue:1000,income:125,assets:1450,liabilities:700,cash:180},{company:'Illustrative Co.',year:2022,revenue:1200,income:150,assets:1600,liabilities:780,cash:210},{company:'Illustrative Co.',year:2023,revenue:1350,income:168,assets:1810,liabilities:820,cash:245}];
+if(typeof module!=='undefined')module.exports={csv,numeric,loadAnnual,query,interpret,metrics,demo};

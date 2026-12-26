@@ -29,6 +29,18 @@ The chatbot uses exact question matching and reads values from the prepared repo
 
 Responsive, light/dark financial dashboard and rule-based chatbot. The web app extends the research notebook with local annual CSV import, metric cards, interactive trend charts, year-over-year calculations, and clear missing-value handling. The original notebook is unchanged.
 
+### FinSight web workflow
+
+```mermaid
+flowchart TD
+    A["Import annual CSV or load fictional sample"] --> B["Keep financial records in the browser"]
+    B --> C["Select company, year and metric"]
+    C --> D["Show metric cards and trend chart"]
+    C --> E["Answer supported questions from the same records"]
+```
+
+The dashboard and chatbot use the same local records. You can try the fictional sample immediately or load an annual CSV for your own analysis.
+
 **Data availability:** Both original Kaggle CSV reports are absent from this repository. The initial dashboard uses clearly labelled fictional Illustrative Co. figures, not Apple, Microsoft or Tesla results. Upload `final_data_report.csv` with Company, Year, Total Revenue, Net Income, Total Assets, Total Liabilities, and Cash Flow from Operating Activities. Files are parsed locally and not sent to a server. Choose the units matching the input report. Growth is computed as `(current - prior) / abs(prior) * 100`; a zero/missing baseline returns N/A. Average growth is the arithmetic mean of both available 2022 and 2023 growth rates. This is a web-app calculation rather than a lookup from the missing original summary CSV. No LLM or live market data is used.
 
 Run `node test.cjs` (10 assertions), or serve the folder with `python -m http.server 8000` and open the local URL.
